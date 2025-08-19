@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traktor Library Analysis Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {{
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }}
+        
+        body {{
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            min-height: 100vh;
+            padding: 20px;
+            color: #ffffff;
+        }}
+        
+        .container {{
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #2d2d2d;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border: 1px solid #3d3d3d;
+        }}
+        
+        .header {{
+            background: #1a1a1a;
+            color: #ffffff;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 3px solid #ff6600;
+        }}
+        
+        .header h1 {{
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }}
+        
+        .header .subtitle {{
+            font-size: 1.1em;
+            color: #cccccc;
+            opacity: 0.9;
+        }}
+        
+        .nav-tabs {{
+            display: flex;
+            background: #2d2d2d;
+            border-bottom: 1px solid #3d3d3d;
+        }}
+        
+        .nav-tab {{
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            color: #cccccc;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }}
+        
+        .nav-tab:hover {{
+            background: #3d3d3d;
+            color: #ffffff;
+        }}
+        
+        .nav-tab.active {{
+            color: #ffffff;
+            border-bottom-color: #ff6600;
+            background: #3d3d3d;
+        }}
+        
+        .tab-content {{
+            display: none;
+            padding: 30px;
+            background: #2d2d2d;
+        }}
+        
+        .tab-content.active {{
+            display: block;
+        }}
+        
+        .summary {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }}
+        
+        .summary-card {{
+            background: #1a1a1a;
+            color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid #ff6600;
+        }}
+        
+        .summary-value {{
+            font-size: 2.2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #ff6600;
+        }}
+        
+        .summary-label {{
+            font-size: 0.9em;
+            color: #cccccc;
+            opacity: 0.9;
+        }}
+        
+        .charts-grid {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }}
+        
+        .chart-card {{
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid #3d3d3d;
+        }}
+        
+        .chart-card h4 {{
+            margin-bottom: 15px;
+            color: #ffffff;
+            font-size: 1.1em;
+        }}
+        
+        .chart-container {{
+            position: relative;
+            height: 300px;
+        }}
+        
+        .insights {{
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid #3d3d3d;
+        }}
+        
+        .insights h3 {{
+            color: #ffffff;
+            margin-bottom: 15px;
+        }}
+        
+        .insight-item {{
+            padding: 15px;
+            margin: 10px 0;
+            background: #2d2d2d;
+            border-left: 4px solid #ff6600;
+            border-radius: 6px;
+            color: #ffffff;
+        }}
+        
+        .metric-cards {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }}
+        
+        .metric-card {{
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid #3d3d3d;
+        }}
+        
+        .metric-value {{
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }}
+        
+        .metric-label {{
+            color: #cccccc;
+            font-size: 0.9em;
+        }}
+        
+        .filters {{
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid #3d3d3d;
+        }}
+        
+        .filter-row {{
+            display: grid;
+            grid-template-columns: 2fr repeat(4, 1fr);
+            gap: 15px;
+            align-items: end;
+        }}
+        
+        .filter-group {{
+            display: flex;
+            flex-direction: column;
+        }}
+        
+        .filter-group label {{
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #ffffff;
+        }}
+        
+        .filter-group input, .filter-group select {{
+            padding: 8px 12px;
+            border: 2px solid #3d3d3d;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+            background: #2d2d2d;
+            color: #ffffff;
+        }}
+        
+        .filter-group input:focus, .filter-group select:focus {{
+            outline: none;
+            border-color: #ff6600;
+        }}
+        
+        .track-list {{
+            background: #1a1a1a;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid #3d3d3d;
+        }}
+        
+        .track-count {{
+            padding: 15px 20px;
+            background: #2d2d2d;
+            font-weight: 500;
+            color: #ffffff;
+            border-bottom: 1px solid #3d3d3d;
+        }}
+        
+        table {{
+            width: 100%;
+            border-collapse: collapse;
+        }}
+        
+        th {{
+            background: #1a1a1a;
+            color: #ffffff;
+            padding: 12px;
+            text-align: left;
+            font-weight: 500;
+            border-bottom: 2px solid #ff6600;
+        }}
+        
+        th.sortable {{
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.3s ease;
+        }}
+        
+        th.sortable:hover {{
+            background: #2d2d2d;
+        }}
+        
+        td {{
+            padding: 12px;
+            border-bottom: 1px solid #3d3d3d;
+            vertical-align: middle;
+            color: #ffffff;
+        }}
+        
+        tr:hover {{
+            background: #2d2d2d;
+        }}
+        
+        .pagination {{
+            padding: 20px;
+            text-align: center;
+            background: #2d2d2d;
+        }}
+        
+        .pagination button {{
+            margin: 0 5px;
+            padding: 8px 16px;
+            border: 1px solid #3d3d3d;
+            background: #1a1a1a;
+            color: #ffffff;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }}
+        
+        .pagination button:hover {{
+            background: #3d3d3d;
+        }}
+        
+        .pagination button.active {{
+            background: #ff6600;
+            color: #ffffff;
+            border-color: #ff6600;
+        }}
+        
+        .issue-badge {{
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-block;
+        }}
+        
+        .clickable-insight {{
+            transition: background-color 0.3s ease;
+        }}
+        
+        .clickable-insight:hover {{
+            background: #3d3d3d !important;
+        }}
+        
+        @media (max-width: 768px) {{
+            .filter-row {{
+                grid-template-columns: 1fr;
+            }}
+            
+            .charts-grid {{
+                grid-template-columns: 1fr;
+            }}
+            
+            .nav-tab {{
+                font-size: 14px;
+                padding: 12px 8px;
+            }}
+            
+            table {{
+                font-size: 14px;
+            }}
+            
+            th, td {{
+                padding: 8px;
+            }}
+        }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Traktor Library Analysis</h1>
+            <div class="subtitle">Generated on {datetime_str}</div>
+        </div>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('overview')">📊 Overview</button>
+            <button class="nav-tab" onclick="showTab('analytics')">📈 Analytics</button>
+            <button class="nav-tab" onclick="showTab('tracks')">🎵 Track Browser</button>
+            <button class="nav-tab" onclick="showTab('insights')">💡 Insights</button>
+        </div>
+        
+        <!-- Overview Tab -->
+        <div class="tab-content active" id="overview">
+            <div class="summary">
+                <div class="summary-card">
+                    <div class="summary-value">{total_tracks}</div>
+                    <div class="summary-label">Total Tracks</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-value">{total_duration_hours}h {total_duration_minutes}m</div>
+                    <div class="summary-label">Total Duration</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-value">{total_size_gb} GB</div>
+                    <div class="summary-label">Total Size</div>
+                </div>
+            </div>
+            
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h4>🎵 Genre Distribution</h4>
+                    <div class="chart-container">
+                        <canvas id="genreChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h4>⚡ BPM Distribution</h4>
+                    <div class="chart-container">
+                        <canvas id="bpmChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h4>🎹 Key Distribution</h4>
+                    <div style="margin-bottom: 15px; text-align: center;">
+                        <label for="keyFormatSelect" style="margin-right: 10px;">Key Format:</label>
+                        <select id="keyFormatSelect" onchange="updateKeyChart()" style="padding: 5px 10px; border-radius: 4px; border: 1px solid #ddd;">
+                            <option value="openkey" selected>Open Key (1d, 1m, 8d)</option>
+                            <option value="camelot">Camelot Wheel (8B, 5A, 2B)</option>
+                            <option value="standard">Standard (C, Dm, F#)</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="keyChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h4>🎧 Audio Quality</h4>
+                    <div class="chart-container">
+                        <canvas id="qualityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Analytics Tab -->
+        <div class="tab-content" id="analytics">
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h4>🎤 Top Artists</h4>
+                    <div class="chart-container">
+                        <canvas id="artistChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h4>🏷️ Top Labels</h4>
+                    <div class="chart-container">
+                        <canvas id="labelChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h4>⏱️ Duration Distribution</h4>
+                    <div class="chart-container">
+                        <canvas id="durationChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h4>📅 Import Timeline</h4>
+                    <div class="chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Key Analysis Section -->
+            <div class="insights" style="margin-top: 30px;">
+                <h3>🎹 Key Distribution Analysis</h3>
+                <div style="background: #1a1a1a; padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #0099ff; color: #ffffff;">
+                    <p style="margin: 0; font-size: 1.1em;"><strong>📊 Analysis Summary:</strong> {key_analysis[key_analysis_summary]}</p>
+                </div>
+                
+                <!-- Key Breakdown Table -->
+                <div class="chart-card" style="margin-bottom: 20px;">
+                    <h4>🔍 Complete Key Breakdown</h4>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table id="keyAnalysisTable" style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: #1a1a1a;">
+                                    <th id="keyColumnHeader" style="padding: 8px; text-align: left; border-bottom: 2px solid #ff6600; color: #ffffff; position: sticky; top: 0; background: #1a1a1a; z-index: 10;">
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <span>Key Format:</span>
+                                                                        <select id="keyAnalysisFormatSelect" onchange="updateKeyAnalysisTable()" style="background: #3d3d3d; color: #ffffff; border: 1px solid #555; padding: 4px 8px; border-radius: 4px; font-size: 0.9em;">
+                                <option value="camelot">Camelot</option>
+                                <option value="openkey" selected>Open Key</option>
+                            </select>
+                                        </div>
+                                    </th>
+                                    <th style="padding: 12px; text-align: left; border-bottom: 2px solid #ff6600; color: #ffffff; position: sticky; top: 0; background: #1a1a1a; z-index: 10;">Standard Key</th>
+                                    <th style="padding: 12px; text-align: right; border-bottom: 2px solid #ff6600; color: #ffffff; position: sticky; top: 0; background: #1a1a1a; z-index: 10;">Tracks</th>
+                                    <th style="padding: 12px; text-align: right; border-bottom: 2px solid #ff6600; color: #ffffff; position: sticky; top: 0; background: #1a1a1a; z-index: 10;">%</th>
+                                    <th style="padding: 12px; text-align: center; border-bottom: 2px solid #ff6600; color: #ffffff; position: sticky; top: 0; background: #1a1a1a; z-index: 10;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="keyAnalysisTableBody">
+                                {key_analysis[key_breakdown_html]}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Missing Keys Alert -->
+                <div class="chart-card" style="margin-bottom: 20px; display: {key_analysis[missing_keys_display]};">
+                    <h4>🚨 Missing Keys</h4>
+                    <div style="background: #1a1a1a; padding: 15px; border-radius: 8px; border-left: 4px solid #ff0000;">
+                        <p style="color: #ffffff; margin-bottom: 15px;"><strong>These keys are completely missing from your library:</strong></p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            {key_analysis[missing_keys_html]}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Harmonic Mixing Recommendations -->
+                <div class="chart-card" style="display: {key_analysis[recommendations_display]};">
+                    <h4>🎛️ Harmonic Mixing Recommendations</h4>
+                    <p style="color: #cccccc; margin-bottom: 20px;">Focus on acquiring tracks in these keys to improve your mixing options:</p>
+                    {key_analysis[recommendations_html]}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Track Browser Tab -->
+        <div class="tab-content" id="tracks">
+            <div class="filters">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label>Search</label>
+                        <input type="text" id="globalSearch" placeholder="Search tracks, artists, genres..." onkeyup="performGlobalSearch()">
+                    </div>
+                    <div class="filter-group">
+                        <label>Genre</label>
+                        <select id="genreFilter" onchange="applyFilters()">
+                            <option value="">All Genres</option>
+                            <option value="Melodic House & Techno">Melodic House & Techno</option>
+<option value="Mainstage">Mainstage</option>
+<option value="Dance / Pop">Dance / Pop</option>
+<option value="Melodic House">Melodic House</option>
+<option value="Progressive House">Progressive House</option>
+<option value="Trance">Trance</option>
+<option value="House">House</option>
+<option value="Trance (Main Floor)">Trance (Main Floor)</option>
+<option value="Melodic House House">Melodic House House</option>
+<option value="Progressive House & Trance">Progressive House & Trance</option>
+<option value="Tech House">Tech House</option>
+<option value="Melodic Progressive House">Melodic Progressive House</option>
+<option value="Afro House">Afro House</option>
+<option value="Breaks / Breakbeat / UK Bass">Breaks / Breakbeat / UK Bass</option>
+<option value="Deep House">Deep House</option>
+<option value="Techno">Techno</option>
+<option value="Techno Trance">Techno Trance</option>
+<option value="Unknown">Unknown</option>
+<option value="edm, trance, big room, house, dance">edm, trance, big room, house, dance</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Key</label>
+                        <select id="keyFilter" onchange="applyFilters()">
+                            <option value="">All Keys</option>
+                            <option value="F">F</option>
+<option value="Dm">Dm</option>
+<option value="Gm">Gm</option>
+<option value="Cm">Cm</option>
+<option value="A">A</option>
+<option value="C">C</option>
+<option value="Fm">Fm</option>
+<option value="Am">Am</option>
+<option value="G#">G#</option>
+<option value="G#m">G#m</option>
+<option value="E">E</option>
+<option value="F#">F#</option>
+<option value="Unknown Key">Unknown Key</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>BPM Range</label>
+                        <select id="bpmFilter" onchange="applyFilters()">
+                            <option value="">All BPMs</option>
+                            <option value="60-80">60-80 BPM</option>
+                            <option value="80-100">80-100 BPM</option>
+                            <option value="100-120">100-120 BPM</option>
+                            <option value="120-140">120-140 BPM</option>
+                            <option value="140-160">140-160 BPM</option>
+                            <option value="160-180">160-180 BPM</option>
+                            <option value="180+">180+ BPM</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Quality</label>
+                        <select id="qualityFilter" onchange="applyFilters()">
+                            <option value="">All Quality</option>
+                            <option value="lossless">Lossless</option>
+                            <option value="320k">320k+</option>
+                            <option value="low">Below 320k</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="track-list">
+                <div class="track-count">{total_tracks} tracks</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="sortable" onclick="sortTable('title')">Title</th>
+                            <th class="sortable" onclick="sortTable('artist')">Artist</th>
+                            <th class="sortable" onclick="sortTable('genre')">Genre</th>
+                            <th class="sortable" onclick="sortTable('bpm')">BPM</th>
+                            <th class="sortable" onclick="sortTable('key')">Key</th>
+                            <th class="sortable" onclick="sortTable('duration')">Duration</th>
+                            <th class="sortable" onclick="sortTable('bitrate')">Quality</th>
+                            <th class="sortable" onclick="sortTable('cues')">Cues</th>
+                            <th>Details</th>
+                            <th>Issues</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trackTableBody">
+                        <!-- Tracks will be populated by JavaScript -->
+                    </tbody>
+                </table>
+                <div class="pagination" id="pagination"></div>
+            </div>
+        </div>
+        
+        <!-- Insights Tab -->
+        <div class="tab-content" id="insights">
+            <div class="metric-cards">
+                
+                <div class="metric-card clickable-insight" onclick="showInsightTracks('missing-genre')" style="cursor: pointer;">
+
+                    <div class="metric-value" style="color: #6c757d;">{missing_genre_count}</div>
+                    <div class="metric-label">Tracks Missing Genre</div>
+                    <div style="font-size: 0.8em; color: #7f8c8d; margin-top: 5px;">Click to view in browser
+</div>
+
+                </div>
+                <div class="metric-card clickable-insight" onclick="showInsightTracks('low-quality')" style="cursor: pointer;">
+
+                    <div class="metric-value" style="color: #f39c12;">{low_quality_count}</div>
+                    <div class="metric-label">Low Quality Tracks</div>
+                    <div style="font-size: 0.8em; color: #7f8c8d; margin-top: 5px;">Click to view in browser
+</div>
+
+                </div>
+                <div class="metric-card clickable-insight" onclick="showInsightTracks('well-cued')" style="cursor: pointer;">
+
+                    <div class="metric-value" style="color: #27ae60;">{well_cued_count}</div>
+                    <div class="metric-label">Well-Cued Tracks</div>
+                    <div style="font-size: 0.8em; color: #7f8c8d; margin-top: 5px;">Click to view in browser
+</div>
+
+                </div>
+                <div class="metric-card clickable-insight" onclick="showInsightTracks('poor-cues')" style="cursor: pointer;">
+
+                    <div class="metric-value" style="color: #9b59b6;">{poorly_cued_count}</div>
+                    <div class="metric-label">Poorly Cued Tracks</div>
+                    <div style="font-size: 0.8em; color: #7f8c8d; margin-top: 5px;">Click to view in browser
+</div>
+
+                </div>
+                <div class="metric-card clickable-insight" onclick="showInsightTracks('missing-keys')" style="cursor: pointer;">
+
+                    <div class="metric-value" style="color: #e67e22;">{missing_keys_count}</div>
+                    <div class="metric-label">Missing Key Info</div>
+                    <div style="font-size: 0.8em; color: #7f8c8d; margin-top: 5px;">Click to view in browser
+</div>
+
+                </div>
+                <div class="metric-card clickable-insight" onclick="showInsightTracks('misaligned-cues')" style="cursor: pointer;">
+
+                    <div class="metric-value" style="color: #f39c12;">{misaligned_cues_count}</div>
+                    <div class="metric-label">Misaligned Cues</div>
+                    <div style="font-size: 0.8em; color: #7f8c8d; margin-top: 5px;">Click to view in browser
+</div>
+
+                </div>
+            </div>
+            
+            <div class="insights">
+                <h3>📊 Library Analysis</h3>
+                {dynamic_insights}
+                
+                <div style="margin-top: 30px; padding: 20px; background: #2d2d2d; border-radius: 8px; border: 1px solid #3d3d3d;">
+                    <h3 style="margin-bottom: 15px; color: #ffffff;">🔧 Library Tools</h3>
+                    
+                    <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px;">
+                        <button id="alignCuesBtn" onclick="showAlignCuesModal()" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 12px rgba(255,102,0,0.3)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.3)'" style="background: #ff6600; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 14px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); transition: all 0.3s ease;">
+                            🎯 Align Cues to Beat Grid
+                        </button>
+                        <span style="color: #cccccc; font-size: 0.9em;">Fix misaligned cue points by snapping them to the nearest beat</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Align Cues Modal -->
+            <div id="alignCuesModal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8);">
+                <div style="background-color: #2d2d2d; margin: 5% auto; padding: 30px; border-radius: 15px; width: 80%; max-width: 600px; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 1px solid #3d3d3d;">
+                    <span onclick="closeAlignCuesModal()" style="color: #ffffff; float: right; font-size: 28px; font-weight: bold; cursor: pointer; line-height: 1;">&times;</span>
+                    
+                    <h2 style="color: #ffffff; margin-bottom: 20px;">🎯 Align Cues to Beat Grid</h2>
+                    
+                    <div style="background: #1a1a1a; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #0099ff; color: #ffffff;">
+                        <p style="margin: 0;"><strong>What this does:</strong> Automatically aligns all your cue points to the nearest beat position based on each track's BPM and AutoGrid. This ensures perfect timing for seamless mixing and looping.</p>
+                    </div>
+                    
+                    <div style="background: #1a1a1a; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #ff6600; color: #ffffff;">
+                        <p style="margin: 0; font-weight: 500;">⚠️ Important: This will modify your collection.nml file. Close Traktor before running this command.</p>
+                    </div>
+                    
+                    <h4 style="margin-bottom: 10px; color: #ffffff;">Command to run:</h4>
+                    <div style="background: #1a1a1a; padding: 15px; border-radius: 8px; font-family: 'Courier New', monospace; border: 1px solid #3d3d3d; margin-bottom: 20px; position: relative;">
+                        <code id="alignCommand" style="color: #ffffff;">python3 align_cues_to_autogrid.py collection.nml</code>
+                        <button onclick="copyAlignCommand(this)" style="position: absolute; right: 10px; top: 10px; background: #ff6600; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;">Copy</button>
+                    </div>
+                    
+                    <div style="background: #1a1a1a; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #00cc00; color: #ffffff;">
+                        <p style="margin: 0;"><strong>💡 Tip:</strong> Run this command in your terminal from the traktor-utils directory. The script will automatically create a backup before making changes.</p>
+                    </div>
+                    
+                    <div style="text-align: right;">
+                        <button onclick="closeAlignCuesModal()" style="background: #3d3d3d; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin-right: 10px; border: 1px solid #555;">Close</button>
+                        <button onclick="openTerminalHelp()" style="background: #ff6600; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer;">Show Terminal Help</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Terminal Help Modal -->
+            <div id="terminalHelpModal" style="display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.8);">
+                <div style="background-color: #2d2d2d; margin: 5% auto; padding: 30px; border-radius: 15px; width: 80%; max-width: 600px; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 1px solid #3d3d3d;">
+                    <span onclick="closeTerminalHelpModal()" style="color: #ffffff; float: right; font-size: 28px; font-weight: bold; cursor: pointer; line-height: 1;">&times;</span>
+                    
+                    <h2 style="color: #ffffff; margin-bottom: 20px;">💻 Terminal Help</h2>
+                    
+                    <div style="background: #1a1a1a; padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #0099ff; color: #ffffff;">
+                        <h4 style="color: #ffffff; margin-top: 0;">To run the align cues script:</h4>
+                        <ol style="margin: 0; padding-left: 20px; line-height: 1.6;">
+                            <li><strong>Open Terminal</strong> (Mac/Linux) or <strong>Command Prompt</strong> (Windows)</li>
+                            <li><strong>Navigate to your traktor-utils directory:</strong><br>
+                                <code style="background: #3d3d3d; padding: 4px 8px; border-radius: 4px; color: #ffffff; font-family: 'Courier New', monospace;">cd /path/to/traktor-utils</code>
+                            </li>
+                            <li><strong>Make sure Traktor is closed</strong></li>
+                            <li><strong>Run the command:</strong><br>
+                                <code style="background: #3d3d3d; padding: 4px 8px; border-radius: 4px; color: #ffffff; font-family: 'Courier New', monospace;">python3 align_cues_to_autogrid.py collection.nml</code>
+                            </li>
+                            <li><strong>The script will create a backup and align all cue points</strong></li>
+                        </ol>
+                        <p style="margin-top: 15px; margin-bottom: 0;"><strong>💡 Note:</strong> The script will show you which tracks were processed and how many cues were aligned.</p>
+                    </div>
+                    
+                    <div style="text-align: right;">
+                        <button onclick="closeTerminalHelpModal()" style="background: #ff6600; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer;">Got it!</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Global variables
+        let charts = {{}};
+        let analyticsChartsInitialized = false;
+        let allTracks = {tracks_json};
+        let filteredTracks = [...allTracks];
+        let currentPage = 1;
+        const itemsPerPage = 50;
+        let sortColumn = '';
+        let sortAscending = true;
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {{
+            console.log('DOM loaded, initializing...');
+            console.log('Total tracks available:', allTracks.length);
+            initializeCharts();
+            
+            // Initialize filtered tracks
+            filteredTracks = [...allTracks];
+            loadTrackTable();
+            updateMetrics();
+            console.log('Track table initialized with', filteredTracks.length, 'tracks');
+        }});
+        
+        function initializeCharts() {{
+            // Genre Chart
+            const genreCtx = document.getElementById('genreChart').getContext('2d');
+            const genreData = {genre_data};
+
+            
+            charts.genre = new Chart(genreCtx, {{
+                type: 'doughnut',
+                data: {{
+                    labels: genreData.labels,
+                    datasets: [{{
+                        data: genreData.data,
+                        backgroundColor: [
+                            '#ff6600', '#0099ff', '#ff9900', '#33ccff', 
+                            '#ff8800', '#0077cc', '#ffaa00', '#4d4d4d',
+                            '#ff7700', '#0088dd', '#ffbb33', '#666666', '#ff6633'
+                        ]
+                    }}]
+                }},
+                options: {{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {{
+                        legend: {{
+                            display: false
+                        }},
+                        tooltip: {{
+                            callbacks: {{
+                                label: function(context) {{
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((context.parsed / total) * 100);
+                                    return `${{context.label}}: ${{context.parsed}} (${{percentage}}%)`;
+                                }}
+                            }}
+                        }}
+                    }}
+                }}
+            }});
+            
+            // BPM Chart
+            const bpmCtx = document.getElementById('bpmChart').getContext('2d');
+            const bpmData = {bpm_data};
+            
+            charts.bpm = new Chart(bpmCtx, {{
+                type: 'bar',
+                data: {{
+                    labels: bpmData.labels,
+                    datasets: [{{
+                        data: bpmData.data,
+                        backgroundColor: '#ff6600'
+                    }}]
+                }},
+                options: {{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {{
+                        legend: {{ display: false }},
+                        tooltip: {{
+                            callbacks: {{
+                                label: function(context) {{
+                                    return `${{context.label}}: ${{context.parsed.y}}`;
+                                }}
+                            }}
+                        }}
+                    }},
+                    scales: {{
+                        y: {{ 
+                            beginAtZero: true,
+                            ticks: {{
+                                color: '#ffffff'
+                            }},
+                            title: {{
+                                display: true,
+                                text: 'Count',
+                                color: '#ffffff'
+                            }}
+                        }},
+                        x: {{
+                            ticks: {{
+                                color: '#ffffff'
+                            }},
+                            title: {{
+                                display: true,
+                                text: 'BPM Range',
+                                color: '#ffffff'
+                            }}
+                        }}
+                    }}
+                }}
+            }});
+            
+            // Key Chart
+            const keyCtx = document.getElementById('keyChart').getContext('2d');
+            const keyData = {key_data};
+            
+            // Convert initial labels to Open Key format (since that's the default)
+            const initialOpenKeyLabels = convertKeyFormat(keyData.labels, 'openkey');
+            
+            charts.key = new Chart(keyCtx, {{
+                type: 'polarArea',
+                data: {{
+                    labels: initialOpenKeyLabels,
+                    originalLabels: keyData.labels.slice(), // Store original for format conversion
+                    datasets: [{{
+                        data: keyData.data,
+                        backgroundColor: [
+                            '#ff6600', '#0099ff', '#ff9900', '#33ccff', '#ff8800', 
+                            '#0077cc', '#ffaa00', '#0088dd', '#ff7700', '#4d4d4d',
+                            '#0099ff', '#ff6633'
+                        ]
+                    }}]
+                }},
+                options: {{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {{
+                        legend: {{
+                            display: false
+                        }},
+                        tooltip: {{
+                            callbacks: {{
+                                label: function(context) {{
+                                    // Get the original key and convert it to the current format
+                                    const originalKey = context.chart.data.originalLabels[context.dataIndex];
+                                    const currentFormat = document.getElementById('keyFormatSelect').value;
+                                    const convertedKey = convertKeyFormat([originalKey], currentFormat)[0];
+                                    return `${{convertedKey}}: ${{context.raw}}`;
+                                }}
+                            }}
+                        }}
+                    }}
+                }}
+            }});
+            
+            // Quality Chart
+            const qualityCtx = document.getElementById('qualityChart').getContext('2d');
+            const qualityData = {quality_data};
+            
+            charts.quality = new Chart(qualityCtx, {{
+                type: 'pie',
+                data: {{
+                    labels: qualityData.labels,
+                    datasets: [{{
+                        data: qualityData.data,
+                        backgroundColor: ['#00cc00', '#ff6600', '#ff0000']
+                    }}]
+                }},
+                options: {{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {{
+                        legend: {{
+                            display: false
+                        }},
+                        tooltip: {{
+                            callbacks: {{
+                                label: function(context) {{
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((context.parsed / total) * 100);
+                                    return `${{context.label}}: ${{context.parsed}} (${{percentage}}%)`;
+                                }}
+                            }}
+                        }}
+                    }}
+                }}
+            }});
+        }}
+        
+        // Track table functionality
+        function loadTrackTable() {{
+            const tbody = document.getElementById('trackTableBody');
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const tracksToShow = filteredTracks.slice(start, end);
+            
+            tbody.innerHTML = '';
+            tracksToShow.forEach(track => {{
+                const row = tbody.insertRow();
+                const qualityClass = track.bitrate < 320000 ? 'style="color: #e74c3c;"' : '';
+                const genreClass = track.genre === 'Unknown' ? 'style="color: #95a5a6;"' : '';
+                
+                // Make the entire row clickable
+                row.style.cursor = 'pointer';
+                row.onclick = function() {{
+                    showTrackDetail(track.title, track.artist, track.genre, track.bpm, track.key, track.duration, track.bitrate, track.cues);
+                }};
+                
+                row.innerHTML = `
+                    <td>${{track.title}}</td>
+                    <td ${{genreClass}}>${{track.artist}}</td>
+                    <td ${{genreClass}}>${{track.genre}}</td>
+                    <td>${{track.bpm.toFixed(0)}}</td>
+                    <td>${{track.key}}</td>
+                    <td>${{formatDuration(track.duration)}}</td>
+                    <td>${{formatQuality(track.bitrate)}}</td>
+                    <td>${{track.cues}}</td>
+                    <td>${{formatTrackDetails(track.details)}}</td>
+                    <td>${{formatTrackIssues(track.issues)}}</td>
+                `;
+            }});
+            
+            updatePagination();
+        }}
+
+        function formatDuration(seconds) {{
+            if (seconds < 60) return `${{seconds}}s`;
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${{minutes}}:${{remainingSeconds.toString().padStart(2, '0')}}`;
+        }}
+
+        function formatBitrate(bitrate) {{
+            if (bitrate > 320000) return 'Lossless';
+            return `${{Math.round(bitrate / 1000)}}k`;
+        }}
+
+        function formatQuality(bitrate) {{
+            if (bitrate >= 1411000) {{
+                return '<span class="issue-badge" style="background-color: #27ae60; color: white;">Lossless</span>';
+            }} else if (bitrate >= 320000) {{
+                return '<span class="issue-badge" style="background-color: #3498db; color: white;">320k</span>';
+            }} else if (bitrate >= 256000) {{
+                return '<span class="issue-badge" style="background-color: #f39c12; color: white;">256k</span>';
+            }} else if (bitrate >= 192000) {{
+                return '<span class="issue-badge" style="background-color: #e67e22; color: white;">192k</span>';
+            }} else {{
+                return '<span class="issue-badge" style="background-color: #e74c3c; color: white;">Low Quality</span>';
+            }}
+        }}
+
+        // Filter functionality
+        function applyFilters() {{
+            const genreFilter = document.getElementById('genreFilter').value;
+            const keyFilter = document.getElementById('keyFilter').value;
+            const bpmFilter = document.getElementById('bpmFilter').value;
+            const qualityFilter = document.getElementById('qualityFilter').value;
+            const globalSearch = document.getElementById('globalSearch').value.toLowerCase();
+            
+            filteredTracks = allTracks.filter(track => {{
+                let matches = true;
+                
+                // Genre filter
+                if (genreFilter && genreFilter !== '' && track.genre !== genreFilter) {{
+                    matches = false;
+                }}
+                
+                // Key filter
+                if (keyFilter && keyFilter !== '' && track.key !== keyFilter) {{
+                    matches = false;
+                }}
+                
+                // BPM filter
+                if (bpmFilter && bpmFilter !== '') {{
+                    const bpm = track.bpm;
+                    switch(bpmFilter) {{
+                        case '60-80': if (bpm < 60 || bpm >= 80) matches = false; break;
+                        case '80-100': if (bpm < 80 || bpm >= 100) matches = false; break;
+                        case '100-120': if (bpm < 100 || bpm >= 120) matches = false; break;
+                        case '120-140': if (bpm < 120 || bpm >= 140) matches = false; break;
+                        case '140-160': if (bpm < 140 || bpm >= 160) matches = false; break;
+                        case '160-180': if (bpm < 160 || bpm >= 180) matches = false; break;
+                        case '180+': if (bpm < 180) matches = false; break;
+                    }}
+                }}
+                
+                // Quality filter
+                if (qualityFilter && qualityFilter !== '') {{
+                    const bitrate = track.bitrate;
+                    switch(qualityFilter) {{
+                        case 'lossless': if (bitrate < 1411000) matches = false; break;
+                        case '320k': if (bitrate < 320000) matches = false; break;
+                        case 'low': if (bitrate >= 320000 || bitrate === 0) matches = false; break;
+                    }}
+                }}
+                
+                // Global search
+                if (globalSearch) {{
+                    const searchText = `${{track.title}} ${{track.artist}} ${{track.genre}} ${{track.key}}`.toLowerCase();
+                    if (!searchText.includes(globalSearch)) {{
+                        matches = false;
+                    }}
+                }}
+                
+                return matches;
+            }});
+            
+            currentPage = 1;
+            loadTrackTable();
+            updateMetrics();
+        }}
+
+        function performGlobalSearch() {{
+            applyFilters();
+        }}
+
+        // Analytics charts initialization function
+        function initializeAnalyticsCharts() {{
+            if (analyticsChartsInitialized) {{
+                console.log('Analytics charts already initialized, skipping...');
+                return;
+            }}
+            
+            console.log('Initializing analytics charts...');
+            
+            // Artist Chart
+            const artistCtx = document.getElementById('artistChart');
+            if (artistCtx) {{
+                const artistData = {artist_data};
+                
+                new Chart(artistCtx.getContext('2d'), {{
+                    type: 'bar',
+                    data: {{
+                        labels: artistData.labels,
+                        datasets: [{{
+                            data: artistData.data,
+                            backgroundColor: '#ff6600'
+                        }}]
+                    }},
+                    options: {{
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {{
+                            legend: {{ display: false }}
+                        }},
+                        scales: {{
+                            y: {{ 
+                                beginAtZero: true,
+                                ticks: {{ color: '#ffffff' }}
+                            }},
+                            x: {{
+                                ticks: {{ color: '#ffffff' }}
+                            }}
+                        }}
+                    }}
+                }});
+                console.log('Artist chart created');
+            }}
+
+            // Label Chart  
+            const labelCtx = document.getElementById('labelChart');
+            if (labelCtx) {{
+                const labelData = {label_data};
+                
+                new Chart(labelCtx.getContext('2d'), {{
+                    type: 'doughnut',
+                    data: {{
+                        labels: labelData.labels,
+                        datasets: [{{
+                            data: labelData.data,
+                            backgroundColor: ['#ff6600', '#0099ff', '#ff9900', '#4d4d4d', '#0077cc']
+                        }}]
+                    }},
+                    options: {{
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {{
+                            legend: {{
+                                display: false
+                            }}
+                        }}
+                    }}
+                }});
+                console.log('Label chart created');
+            }}
+
+            // Duration Chart
+            const durationCtx = document.getElementById('durationChart');
+            if (durationCtx) {{
+                const durationData = {duration_data};
+                
+                new Chart(durationCtx.getContext('2d'), {{
+                    type: 'bar',
+                    data: {{
+                        labels: durationData.labels,
+                        datasets: [{{
+                            data: durationData.data,
+                            backgroundColor: '#0099ff'
+                        }}]
+                    }},
+                    options: {{
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {{
+                            legend: {{ display: false }}
+                        }},
+                        scales: {{
+                            y: {{ 
+                                beginAtZero: true,
+                                ticks: {{ color: '#ffffff' }}
+                            }},
+                            x: {{
+                                ticks: {{ color: '#ffffff' }}
+                            }}
+                        }}
+                    }}
+                }});
+                console.log('Duration chart created');
+            }}
+
+            // Import Timeline Chart
+            const timelineCtx = document.getElementById('timelineChart');
+            if (timelineCtx) {{
+                const timelineData = {timeline_data};
+                
+                new Chart(timelineCtx.getContext('2d'), {{
+                    type: 'line',
+                    data: {{
+                        labels: timelineData.labels,
+                        datasets: [{{
+                            label: 'Tracks Added',
+                            data: timelineData.data,
+                            borderColor: '#ff6600',
+                            backgroundColor: 'rgba(255, 102, 0, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }}]
+                    }},
+                    options: {{
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {{
+                            legend: {{ display: false }}
+                        }},
+                        scales: {{
+                            y: {{ 
+                                beginAtZero: true,
+                                ticks: {{ color: '#ffffff' }},
+                                title: {{
+                                    display: true,
+                                    text: 'Number of Tracks',
+                                    color: '#ffffff'
+                                }}
+                            }},
+                            x: {{
+                                ticks: {{ color: '#ffffff' }},
+                                title: {{
+                                    display: true,
+                                    text: 'Import Date',
+                                    color: '#ffffff'
+                                }}
+                            }}
+                        }}
+                    }}
+                }});
+                console.log('Timeline chart created');
+            }}
+            
+            analyticsChartsInitialized = true;
+            console.log('All analytics charts initialized successfully');
+        }}
+
+        // Key format conversion functions
+        function convertKeyFormat(keys, format) {{
+            const conversions = {{
+                'camelot': {{
+                    // Major keys with "maj" suffix
+                    'Cmaj': '8B', 'Dbmaj': '3B', 'Dmaj': '10B', 'Ebmaj': '5B', 'Emaj': '12B', 'Fmaj': '7B', 
+                    'Gbmaj': '2B', 'Gmaj': '9B', 'Abmaj': '4B', 'Amaj': '11B', 'Bbmaj': '6B', 'Bmaj': '1B',
+                    // Major keys WITHOUT "maj" suffix (alternative format)
+                    'C': '8B', 'Db': '3B', 'D': '10B', 'Eb': '5B', 'E': '12B', 'F': '7B',
+                    'Gb': '2B', 'G': '9B', 'Ab': '4B', 'A': '11B', 'Bb': '6B', 'B': '1B',
+                    'F#': '2B', 'C#': '3B', 'G#': '4B', 'D#': '5B', 'A#': '6B',
+                    // Alternative sharp notations for major with "maj"
+                    'C#maj': '3B', 'D#maj': '5B', 'F#maj': '2B', 'G#maj': '4B', 'A#maj': '6B',
+                    // Minor keys (min suffix)
+                    'Cmin': '5A', 'Dbmin': '12A', 'Dmin': '7A', 'Ebmin': '2A', 'Emin': '9A', 'Fmin': '4A',
+                    'Gbmin': '11A', 'Gmin': '6A', 'Abmin': '1A', 'Amin': '8A', 'Bbmin': '3A', 'Bmin': '10A',
+                    // Sharp notations for minor
+                    'C#min': '12A', 'D#min': '2A', 'F#min': '11A', 'G#min': '1A', 'A#min': '3A'
+                }},
+                'openkey': {{
+                    // Major keys with "maj" suffix (based on chart: Camelot->Open Key)
+                    'Cmaj': '1d', 'Dbmaj': '8d', 'Dmaj': '3d', 'Ebmaj': '10d', 'Emaj': '5d', 'Fmaj': '12d',
+                    'Gbmaj': '7d', 'Gmaj': '2d', 'Abmaj': '9d', 'Amaj': '4d', 'Bbmaj': '11d', 'Bmaj': '6d',
+                    // Major keys WITHOUT "maj" suffix (alternative format)
+                    'C': '1d', 'Db': '8d', 'D': '3d', 'Eb': '10d', 'E': '5d', 'F': '12d',
+                    'Gb': '7d', 'G': '2d', 'Ab': '9d', 'A': '4d', 'Bb': '11d', 'B': '6d',
+                    'F#': '7d', 'C#': '8d', 'G#': '9d', 'D#': '10d', 'A#': '11d',
+                    // Alternative sharp notations for major with "maj"
+                    'C#maj': '8d', 'D#maj': '10d', 'F#maj': '7d', 'G#maj': '9d', 'A#maj': '11d',
+                    // Minor keys (min suffix) - CORRECTED based on chart
+                    'Amin': '1m', 'Emin': '2m', 'Bmin': '3m', 'F#min': '4m', 'C#min': '5m', 'G#min': '6m',
+                    'D#min': '7m', 'A#min': '8m', 'Fmin': '9m', 'Cmin': '10m', 'Gmin': '11m', 'Dmin': '12m',
+                    // Flat notation for minor keys
+                    'Gbmin': '4m', 'Dbmin': '5m', 'Abmin': '6m', 'Ebmin': '7m', 'Bbmin': '8m'
+                }}
+            }};
+            
+            if (format === 'standard') return keys;
+            
+            const conversionMap = conversions[format];
+            if (!conversionMap) return keys;
+            
+            return keys.map(key => conversionMap[key] || key);
+        }}
+
+        // Update key chart when format is changed
+        function updateKeyChart() {{
+            const format = document.getElementById('keyFormatSelect').value;
+            
+            // Get the original key data from the generated chart
+            if (charts.key && charts.key.data && charts.key.data.originalLabels) {{
+                const convertedLabels = convertKeyFormat(charts.key.data.originalLabels, format);
+                charts.key.data.labels = convertedLabels;
+                charts.key.update();
+                console.log('Key chart updated to format:', format);
+            }} else {{
+                console.log('Key chart or originalLabels not found:', charts.key);
+            }}
+        }}
+
+        // Update key analysis table when format is changed
+        function updateKeyAnalysisTable() {{
+            const format = document.getElementById('keyAnalysisFormatSelect').value;
+            const tableBody = document.getElementById('keyAnalysisTableBody');
+            
+            // Update each row - only the first column changes, standard key column stays the same
+            const rows = tableBody.querySelectorAll('tr');
+            rows.forEach(row => {{
+                const originalKey = row.getAttribute('data-original-key');
+                const keyCells = row.querySelectorAll('.key-cell');
+                
+                if (originalKey && keyCells.length > 0) {{
+                    const convertedKey = convertKeyFormat([originalKey], format)[0];
+                    keyCells[0].textContent = convertedKey;
+                }}
+            }});
+            
+            console.log('Key analysis table updated to format:', format);
+        }}
+
+        function updateMetrics() {{
+            // Update track count display
+            const trackCount = document.querySelector('.track-count');
+            if (trackCount) {{
+                trackCount.textContent = `${{filteredTracks.length}} tracks`;
+            }}
+        }}
+
+        // Pagination functions
+        function updatePagination() {{
+            const pagination = document.getElementById('pagination');
+            const totalPages = Math.ceil(filteredTracks.length / itemsPerPage);
+            
+            let paginationHTML = '';
+            
+            if (totalPages > 1) {{
+                // Previous button
+                if (currentPage > 1) {{
+                    paginationHTML += `<button onclick="changePage(${{currentPage - 1}})">Previous</button>`;
+                }}
+                
+                // Page numbers
+                for (let i = 1; i <= totalPages; i++) {{
+                    if (i === currentPage) {{
+                        paginationHTML += `<button class="active">${{i}}</button>`;
+                    }} else {{
+                        paginationHTML += `<button onclick="changePage(${{i}})">${{i}}</button>`;
+                    }}
+                }}
+                
+                // Next button
+                if (currentPage < totalPages) {{
+                    paginationHTML += `<button onclick="changePage(${{currentPage + 1}})">Next</button>`;
+                }}
+            }}
+            
+            pagination.innerHTML = paginationHTML;
+        }}
+
+        function changePage(page) {{
+            currentPage = page;
+            loadTrackTable();
+        }}
+
+        function sortTable(column) {{
+            const isAscending = sortColumn === column ? !sortAscending : true;
+            sortColumn = column;
+            sortAscending = isAscending;
+            
+            filteredTracks.sort((a, b) => {{
+                let aVal = a[column];
+                let bVal = b[column];
+                
+                if (typeof aVal === 'string') {{
+                    aVal = aVal.toLowerCase();
+                    bVal = bVal.toLowerCase();
+                }}
+                
+                if (aVal < bVal) return isAscending ? -1 : 1;
+                if (aVal > bVal) return isAscending ? 1 : -1;
+                return 0;
+            }});
+            
+            loadTrackTable();
+        }}
+
+        function showTrackDetail(title, artist, genre, bpm, key, duration, bitrate, cues) {{
+            // Modal functionality (placeholder)
+            alert(`${{title}} by ${{artist}}\nGenre: ${{genre}}\nBPM: ${{bpm}}\nKey: ${{key}}`);
+        }}
+
+        function formatTrackDetails(details) {{
+            if (!details) return '';
+            return `<span style="font-size: 0.9em; color: #6c757d;">${{details}}</span>`;
+        }}
+
+        function formatTrackIssues(issues) {{
+            if (!issues) return '';
+            const issueTypes = issues.split(' • ');
+            const badges = issueTypes.map(issue => {{
+                let color = '#6c757d';
+                if (issue.includes('Missing')) color = '#dc3545';
+                else if (issue.includes('Low quality')) color = '#fd7e14';
+                else if (issue.includes('Few cue')) color = '#ffc107';
+                
+                return `<span class="issue-badge" style="background-color: ${{color}}; color: white; font-size: 0.75em; padding: 2px 6px; border-radius: 10px; margin-right: 2px;">${{issue}}</span>`;
+            }});
+            return badges.join('');
+        }}
+
+        // Insight functionality - show specific tracks based on insight type
+        function showInsightTracks(insightType) {{
+            // Clear all filters first
+            document.getElementById('globalSearch').value = '';
+            document.getElementById('genreFilter').value = '';
+            document.getElementById('keyFilter').value = '';
+            document.getElementById('bpmFilter').value = '';
+            document.getElementById('qualityFilter').value = '';
+            
+            // Apply specific filter based on insight type
+            switch(insightType) {{
+                case 'missing-genre':
+                    document.getElementById('genreFilter').value = 'Unknown';
+                    break;
+                case 'low-quality':
+                    document.getElementById('qualityFilter').value = 'low';
+                    break;
+                case 'well-cued':
+                    // Filter tracks with 6+ cue points
+                    filteredTracks = allTracks.filter(track => track.cues >= 6);
+                    currentPage = 1;
+                    loadTrackTable();
+                    updateMetrics();
+                    showTab('tracks');
+                    return;
+                case 'poor-cues':
+                    // Filter tracks with few cue points (0-2)
+                    filteredTracks = allTracks.filter(track => track.cues <= 2);
+                    currentPage = 1;
+                    loadTrackTable();
+                    updateMetrics();
+                    showTab('tracks');
+                    return;
+                case 'moderate-cues':
+                    // Filter tracks with moderate cue points (3-5)
+                    filteredTracks = allTracks.filter(track => track.cues >= 3 && track.cues < 6);
+                    currentPage = 1;
+                    loadTrackTable();
+                    updateMetrics();
+                    showTab('tracks');
+                    return;
+                case 'missing-keys':
+                    // Filter tracks with missing key information
+                    filteredTracks = allTracks.filter(track => 
+                        track.key === 'Unknown Key' || track.key === '' || !track.key
+                    );
+                    currentPage = 1;
+                    loadTrackTable();
+                    updateMetrics();
+                    showTab('tracks');
+                    return;
+                case 'misaligned-cues':
+                    // Filter tracks with misaligned cues
+                    filteredTracks = allTracks.filter(track => track.needs_cue_alignment === true);
+                    currentPage = 1;
+                    loadTrackTable();
+                    updateMetrics();
+                    showTab('tracks');
+                    return;
+                default:
+                    console.log('Unknown insight type:', insightType);
+                    return;
+            }}
+            
+            // Apply filters and switch to tracks tab
+            applyFilters();
+            showTab('tracks');
+        }}
+
+        // Align Cues Modal Functions
+        function showAlignCuesModal() {{
+            document.getElementById('alignCuesModal').style.display = 'block';
+        }}
+
+        function closeAlignCuesModal() {{
+            document.getElementById('alignCuesModal').style.display = 'none';
+        }}
+
+        function copyAlignCommand(button) {{
+            const command = document.getElementById('alignCommand').textContent;
+            navigator.clipboard.writeText(command).then(function() {{
+                // Change button text temporarily to show it was copied
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                button.style.background = '#6c757d';
+                setTimeout(() => {{
+                    button.textContent = originalText;
+                    button.style.background = '#ff6600';
+                }}, 2000);
+            }}).catch(function() {{
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = command;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                button.style.background = '#6c757d';
+                setTimeout(() => {{
+                    button.textContent = originalText;
+                    button.style.background = '#ff6600';
+                }}, 2000);
+            }});
+        }}
+
+        function openTerminalHelp() {{
+            document.getElementById('terminalHelpModal').style.display = 'block';
+        }}
+
+        function closeTerminalHelpModal() {{
+            document.getElementById('terminalHelpModal').style.display = 'none';
+        }}
+
+        // Close modals when clicking outside of them
+        window.onclick = function(event) {{
+            const alignCuesModal = document.getElementById('alignCuesModal');
+            const terminalHelpModal = document.getElementById('terminalHelpModal');
+            
+            if (event.target == alignCuesModal) {{
+                closeAlignCuesModal();
+            }}
+            if (event.target == terminalHelpModal) {{
+                closeTerminalHelpModal();
+            }}
+        }}
+
+        // Tab functionality
+        function showTab(tabName) {{
+            // Remove active class from all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {{
+                tab.classList.remove('active');
+            }});
+            
+            // Remove active class from all nav tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {{
+                tab.classList.remove('active');
+            }});
+            
+            // Show selected tab by adding active class
+            const selectedTab = document.getElementById(tabName);
+            if (selectedTab) {{
+                selectedTab.classList.add('active');
+            }}
+            
+            // Add active class to the corresponding nav tab
+            const navTabs = document.querySelectorAll('.nav-tab');
+            const tabIndex = ['overview', 'analytics', 'tracks', 'insights'].indexOf(tabName);
+            if (tabIndex >= 0 && navTabs[tabIndex]) {{
+                navTabs[tabIndex].classList.add('active');
+            }}
+            
+            // Initialize charts if analytics tab is opened
+            if (tabName === 'analytics') {{
+                setTimeout(initializeAnalyticsCharts, 50);
+            }}
+        }}
+        
+    </script>
+</body>
+</html>
