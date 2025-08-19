@@ -3,9 +3,8 @@
 # But keep the template
 !template.html
 
-# Ignore generated NML files
-*_aligned.nml
-collection_aligned.nml
+# Ignore all NML files (personal library data)
+*.nml
 
 # Ignore extraction data cache
 artist_extraction_data.json
