@@ -83,8 +83,8 @@ def process_track_cues(track_element: ET.Element) -> int:
     for cue in track_element.findall('.//CUE_V2'):
         if cue.get('NAME') == 'AutoGrid':
             autogrid_cue = cue
-            # AutoGrid START is already in seconds, don't divide by 1000
-            grid_start = float(cue.get('START', '0'))
+            # AutoGrid START is in milliseconds like other time values
+            grid_start = parse_time_to_seconds(cue.get('START', '0'))
             
             # Find BPM in GRID element
             grid_element = cue.find('.//GRID')

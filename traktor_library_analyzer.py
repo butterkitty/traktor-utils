@@ -472,7 +472,7 @@ class TraktorLibraryAnalyzer:
         
         for cue in cues:
             if cue.get('name') == 'AutoGrid':  # AutoGrid cue (by name, like alignment script)
-                autogrid_start = float(cue.get('start', 0))  # Already in seconds
+                autogrid_start = float(cue.get('start', 0)) / 1000.0  # Convert ms to seconds
                 autogrid_bpm = cue.get('bpm')  # Get BPM from AutoGrid
             else:  # Regular cues (not AutoGrid)
                 regular_cues.append(cue.get('start', 0) / 1000.0)  # Convert ms to seconds
