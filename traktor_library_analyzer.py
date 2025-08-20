@@ -268,20 +268,20 @@ class TraktorLibraryAnalyzer:
                     number_part = key_text[:-1]
                     mode = key_text[-1]
                     
-                    # Convert to readable musical key format
+                    # Convert to readable musical key format (Open Key notation mapping)
                     key_map = {
-                        '1': 'C', '2': 'C#', '3': 'D', '4': 'D#', '5': 'E', '6': 'F',
-                        '7': 'F#', '8': 'G', '9': 'G#', '10': 'A', '11': 'A#', '12': 'B'
+                        '1': 'C', '2': 'G', '3': 'D', '4': 'A', '5': 'E', '6': 'B',
+                        '7': 'F#', '8': 'C#', '9': 'G#', '10': 'D#', '11': 'A#', '12': 'F'
                     }
                     
                     key_name = key_map.get(number_part, number_part)
                     
                     if mode == 'd':
-                        # Minor key
-                        return f"{key_name}m"  
+                        # Major key (d = dur in German)
+                        return key_name
                     else:
-                        # Major key
-                        return key_name  
+                        # Minor key (m = moll in German)
+                        return f"{key_name}m"  
                 else:
                     # Just return the key text as is if format is unexpected
                     return key_text
@@ -670,31 +670,31 @@ class TraktorLibraryAnalyzer:
         total_keyed_tracks = sum(key_counts.values())
         avg_per_key = total_keyed_tracks / 24  # 24 keys in Camelot wheel
         
-        # Create enharmonic equivalents mapping for proper counting
+        # Create enharmonic equivalents mapping for proper counting (include both "m" and "min" suffixes)
         enharmonic_groups = {
-            '1A': ['Abmin', 'G#min'],  # Abmin = G#min
+            '1A': ['Abmin', 'G#min', 'G#m'],  # Abmin = G#min = G#m
             '1B': ['Bmaj', 'B'],       # B major
-            '2A': ['Ebmin', 'D#min'],  # Ebmin = D#min  
+            '2A': ['Ebmin', 'D#min', 'D#m'],  # Ebmin = D#min = D#m
             '2B': ['Gbmaj', 'F#maj', 'Gb', 'F#'],  # Gbmaj = F#maj
-            '3A': ['Bbmin', 'A#min'],  # Bbmin = A#min
+            '3A': ['Bbmin', 'A#min', 'A#m'],  # Bbmin = A#min = A#m
             '3B': ['Dbmaj', 'C#maj', 'Db', 'C#'],  # Dbmaj = C#maj
-            '4A': ['Fmin'],            # F minor
+            '4A': ['Fmin', 'Fm'],      # F minor
             '4B': ['Abmaj', 'G#maj', 'Ab', 'G#'],  # Abmaj = G#maj
-            '5A': ['Cmin'],            # C minor
+            '5A': ['Cmin', 'Cm'],      # C minor
             '5B': ['Ebmaj', 'D#maj', 'Eb', 'D#'],  # Ebmaj = D#maj
-            '6A': ['Gmin'],            # G minor
+            '6A': ['Gmin', 'Gm'],      # G minor
             '6B': ['Bbmaj', 'A#maj', 'Bb', 'A#'],  # Bbmaj = A#maj
-            '7A': ['Dmin'],            # D minor
+            '7A': ['Dmin', 'Dm'],      # D minor
             '7B': ['Fmaj', 'F'],       # F major
-            '8A': ['Amin'],            # A minor
+            '8A': ['Amin', 'Am'],      # A minor
             '8B': ['Cmaj', 'C'],       # C major
-            '9A': ['Emin'],            # E minor
+            '9A': ['Emin', 'Em'],      # E minor
             '9B': ['Gmaj', 'G'],       # G major
-            '10A': ['Bmin'],           # B minor
+            '10A': ['Bmin', 'Bm'],     # B minor
             '10B': ['Dmaj', 'D'],      # D major
-            '11A': ['F#min', 'Gbmin'], # F#min = Gbmin (THIS WAS THE ISSUE!)
+            '11A': ['F#min', 'Gbmin', 'F#m', 'Gbm'], # F#min = Gbmin = F#m = Gbm
             '11B': ['Amaj', 'A'],      # A major
-            '12A': ['C#min', 'Dbmin'], # C#min = Dbmin
+            '12A': ['C#min', 'Dbmin', 'C#m', 'Dbm'], # C#min = Dbmin = C#m = Dbm
             '12B': ['Emaj', 'E']       # E major
         }
         
