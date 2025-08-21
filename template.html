@@ -1339,6 +1339,40 @@
                 let aVal = a[column];
                 let bVal = b[column];
                 
+                // Special handling for key column to sort Open Key format numerically
+                if (column === 'key') {{
+                    // Parse Open Key format (e.g., "1d", "12m") into sortable values
+                    const parseKey = (key) => {{
+                        if (!key || key === 'Unknown Key') return {{num: 999, mode: 'z'}}; // Put unknown keys last
+                        
+                        const match = key.match(/^(\d+)([dm])$/);
+                        if (match) {{
+                            return {{
+                                num: parseInt(match[1], 10),
+                                mode: match[2] // 'd' comes before 'm'
+                            }};
+                        }}
+                        return {{num: 998, mode: 'z'}}; // Put malformed keys near end
+                    }};
+                    
+                    const aParsed = parseKey(aVal);
+                    const bParsed = parseKey(bVal);
+                    
+                    // Sort by number first, then by mode (d before m)
+                    if (aParsed.num !== bParsed.num) {{
+                        const result = aParsed.num - bParsed.num;
+                        return isAscending ? result : -result;
+                    }}
+                    
+                    if (aParsed.mode !== bParsed.mode) {{
+                        const result = aParsed.mode.localeCompare(bParsed.mode);
+                        return isAscending ? result : -result;
+                    }}
+                    
+                    return 0;
+                }}
+                
+                // Default sorting for other columns
                 if (typeof aVal === 'string') {{
                     aVal = aVal.toLowerCase();
                     bVal = bVal.toLowerCase();
