@@ -266,16 +266,6 @@ class TraktorLibraryAnalyzer:
         else:
             return f"{bytes/1024**3:.1f} GB"
     
-    def get_camelot_key(self, key_text):
-        """Convert musical key to Camelot wheel notation."""
-        camelot_map = {
-            'C': '8B', 'Cm': '5A', 'C#': '3B', 'C#m': '12A', 'D': '10B', 'Dm': '7A',
-            'D#': '5B', 'D#m': '2A', 'E': '12B', 'Em': '9A', 'F': '7B', 'Fm': '4A', 
-            'F#': '2B', 'F#m': '11A', 'G': '9B', 'Gm': '6A', 'G#': '4B', 'G#m': '1A',
-            'A': '11B', 'Am': '8A', 'A#': '6B', 'A#m': '3A', 'B': '1B', 'Bm': '10A'
-        }
-        return camelot_map.get(key_text, key_text)
-    
     def get_open_key(self, key_text):
         """Convert musical key to Open Key notation.""" 
         open_key_map = {
@@ -770,69 +760,74 @@ class TraktorLibraryAnalyzer:
                 'key_analysis_summary': "No key data available for analysis."
             }
         
-        # Standard Camelot wheel for harmonic mixing analysis
-        camelot_wheel = {
-            '1A': 'Abmin', '1B': 'Bmaj', '2A': 'Ebmin', '2B': 'Gbmaj', 
-            '3A': 'Bbmin', '3B': 'Dbmaj', '4A': 'Fmin', '4B': 'Abmaj',
-            '5A': 'Cmin', '5B': 'Ebmaj', '6A': 'Gmin', '6B': 'Bbmaj',
-            '7A': 'Dmin', '7B': 'Fmaj', '8A': 'Amin', '8B': 'Cmaj',
-            '9A': 'Emin', '9B': 'Gmaj', '10A': 'Bmin', '10B': 'Dmaj',
-            '11A': 'F#min', '11B': 'Amaj', '12A': 'C#min', '12B': 'Emaj'
+        # Open Key wheel for harmonic mixing analysis
+        open_key_wheel = {
+            '1d': 'C', '1m': 'Cm', '2d': 'G', '2m': 'Gm',
+            '3d': 'D', '3m': 'Dm', '4d': 'A', '4m': 'Am',
+            '5d': 'E', '5m': 'Em', '6d': 'B', '6m': 'Bm',
+            '7d': 'F#', '7m': 'F#m', '8d': 'C#', '8m': 'C#m',
+            '9d': 'G#', '9m': 'G#m', '10d': 'D#', '10m': 'D#m',
+            '11d': 'A#', '11m': 'A#m', '12d': 'F', '12m': 'Fm'
         }
         
         # Create reverse mapping and include alternative formats
-        standard_to_camelot = {}
-        for camelot, standard in camelot_wheel.items():
-            standard_to_camelot[standard] = camelot
-            # Handle alternative formats (without maj/min suffix)
-            if 'maj' in standard:
-                alt_key = standard.replace('maj', '')
-                standard_to_camelot[alt_key] = camelot
+        standard_to_open_key = {}
+        for open_key, standard in open_key_wheel.items():
+            standard_to_open_key[standard] = open_key
+            # Handle alternative formats
+            if standard.endswith('m'):
+                # Add variants like F#min for F#m
+                alt_key = standard.replace('m', 'min')
+                standard_to_open_key[alt_key] = open_key
+            else:
+                # Add variants like Cmaj for C
+                alt_key = standard + 'maj'
+                standard_to_open_key[alt_key] = open_key
         
         # Analyze current key distribution
         total_keyed_tracks = sum(key_counts.values())
-        avg_per_key = total_keyed_tracks / 24  # 24 keys in Camelot wheel
+        avg_per_key = total_keyed_tracks / 24  # 24 keys in Open Key wheel
         
-        # Create enharmonic equivalents mapping for proper counting (include both "m" and "min" suffixes)
+        # Create enharmonic equivalents mapping for proper counting using Open Key format
         enharmonic_groups = {
-            '1A': ['Abmin', 'G#min', 'G#m'],  # Abmin = G#min = G#m
-            '1B': ['Bmaj', 'B'],       # B major
-            '2A': ['Ebmin', 'D#min', 'D#m'],  # Ebmin = D#min = D#m
-            '2B': ['Gbmaj', 'F#maj', 'Gb', 'F#'],  # Gbmaj = F#maj
-            '3A': ['Bbmin', 'A#min', 'A#m'],  # Bbmin = A#min = A#m
-            '3B': ['Dbmaj', 'C#maj', 'Db', 'C#'],  # Dbmaj = C#maj
-            '4A': ['Fmin', 'Fm'],      # F minor
-            '4B': ['Abmaj', 'G#maj', 'Ab', 'G#'],  # Abmaj = G#maj
-            '5A': ['Cmin', 'Cm'],      # C minor
-            '5B': ['Ebmaj', 'D#maj', 'Eb', 'D#'],  # Ebmaj = D#maj
-            '6A': ['Gmin', 'Gm'],      # G minor
-            '6B': ['Bbmaj', 'A#maj', 'Bb', 'A#'],  # Bbmaj = A#maj
-            '7A': ['Dmin', 'Dm'],      # D minor
-            '7B': ['Fmaj', 'F'],       # F major
-            '8A': ['Amin', 'Am'],      # A minor
-            '8B': ['Cmaj', 'C'],       # C major
-            '9A': ['Emin', 'Em'],      # E minor
-            '9B': ['Gmaj', 'G'],       # G major
-            '10A': ['Bmin', 'Bm'],     # B minor
-            '10B': ['Dmaj', 'D'],      # D major
-            '11A': ['F#min', 'Gbmin', 'F#m', 'Gbm'], # F#min = Gbmin = F#m = Gbm
-            '11B': ['Amaj', 'A'],      # A major
-            '12A': ['C#min', 'Dbmin', 'C#m', 'Dbm'], # C#min = Dbmin = C#m = Dbm
-            '12B': ['Emaj', 'E']       # E major
+            '1d': ['C', 'Cmaj'],                    # C major
+            '1m': ['Cm', 'Cmin'],                  # C minor
+            '2d': ['G', 'Gmaj'],                   # G major
+            '2m': ['Gm', 'Gmin'],                  # G minor
+            '3d': ['D', 'Dmaj'],                   # D major
+            '3m': ['Dm', 'Dmin'],                  # D minor
+            '4d': ['A', 'Amaj'],                   # A major
+            '4m': ['Am', 'Amin'],                  # A minor
+            '5d': ['E', 'Emaj'],                   # E major
+            '5m': ['Em', 'Emin'],                  # E minor
+            '6d': ['B', 'Bmaj'],                   # B major
+            '6m': ['Bm', 'Bmin'],                  # B minor
+            '7d': ['F#', 'F#maj', 'Gb', 'Gbmaj'], # F# major / Gb major
+            '7m': ['F#m', 'F#min', 'Gbm', 'Gbmin'], # F# minor / Gb minor
+            '8d': ['C#', 'C#maj', 'Db', 'Dbmaj'], # C# major / Db major
+            '8m': ['C#m', 'C#min', 'Dbm', 'Dbmin'], # C# minor / Db minor
+            '9d': ['G#', 'G#maj', 'Ab', 'Abmaj'], # G# major / Ab major
+            '9m': ['G#m', 'G#min', 'Abm', 'Abmin'], # G# minor / Ab minor
+            '10d': ['D#', 'D#maj', 'Eb', 'Ebmaj'], # D# major / Eb major
+            '10m': ['D#m', 'D#min', 'Ebm', 'Ebmin'], # D# minor / Eb minor
+            '11d': ['A#', 'A#maj', 'Bb', 'Bbmaj'], # A# major / Bb major
+            '11m': ['A#m', 'A#min', 'Bbm', 'Bbmin'], # A# minor / Bb minor
+            '12d': ['F', 'Fmaj'],                  # F major
+            '12m': ['Fm', 'Fmin']                  # F minor
         }
         
         key_breakdown = []
-        for camelot, standard in camelot_wheel.items():
+        for open_key, standard in open_key_wheel.items():
             # Count all enharmonic equivalents for this key
             count = 0
-            for variant in enharmonic_groups[camelot]:
+            for variant in enharmonic_groups[open_key]:
                 count += key_counts.get(variant, 0)
             
             percentage = (count / total_keyed_tracks * 100) if total_keyed_tracks > 0 else 0
             status = "Good" if count >= avg_per_key * 0.5 else "Low" if count > 0 else "Missing"
             
             key_breakdown.append({
-                'camelot': camelot,
+                'open_key': open_key,
                 'standard': standard,
                 'count': count,
                 'percentage': round(percentage, 1),
@@ -843,31 +838,31 @@ class TraktorLibraryAnalyzer:
         missing_keys = [kb for kb in key_breakdown if kb['status'] == 'Missing']
         underrepresented_keys = [kb for kb in key_breakdown if kb['status'] == 'Low']
         
-        # Generate harmonic mixing recommendations
+        # Generate harmonic mixing recommendations using Open Key format
         harmonic_recommendations = []
         for kb in missing_keys[:5]:  # Top 5 missing keys
-            camelot = kb['camelot']
-            camelot_num = int(camelot[:-1])
-            is_minor = camelot.endswith('A')
+            open_key = kb['open_key']
+            key_num = int(open_key[:-1])
+            is_minor = open_key.endswith('m')
             
-            # Adjacent keys for harmonic mixing
+            # Adjacent keys for harmonic mixing (±1 on the wheel)
             adjacent_keys = []
             for offset in [-1, 1]:  # Previous and next on wheel
-                adj_num = (camelot_num + offset - 1) % 12 + 1
-                adj_camelot = f"{adj_num}{'A' if is_minor else 'B'}"
-                if adj_camelot in camelot_wheel:
-                    adj_count = key_counts.get(camelot_wheel[adj_camelot], 0)
-                    adjacent_keys.append({'key': adj_camelot, 'count': adj_count})
+                adj_num = (key_num + offset - 1) % 12 + 1
+                adj_open_key = f"{adj_num}{'m' if is_minor else 'd'}"
+                if adj_open_key in open_key_wheel:
+                    adj_count = key_counts.get(open_key_wheel[adj_open_key], 0)
+                    adjacent_keys.append({'key': adj_open_key, 'count': adj_count})
             
-            # Relative major/minor
-            relative_camelot = f"{camelot_num}{'B' if is_minor else 'A'}"
-            relative_count = key_counts.get(camelot_wheel[relative_camelot], 0)
+            # Relative major/minor (same number, different mode)
+            relative_open_key = f"{key_num}{'d' if is_minor else 'm'}"
+            relative_count = key_counts.get(open_key_wheel.get(relative_open_key, ''), 0)
             
             harmonic_recommendations.append({
-                'missing_key': kb['camelot'],
+                'missing_key': open_key,
                 'standard': kb['standard'],
                 'adjacent_keys': adjacent_keys,
-                'relative_key': {'key': relative_camelot, 'count': relative_count}
+                'relative_key': {'key': relative_open_key, 'count': relative_count}
             })
         
         # Summary analysis
@@ -881,22 +876,13 @@ class TraktorLibraryAnalyzer:
         else:
             summary = f"Good foundation: {missing_count} keys missing, {low_count} low. Focus on acquiring tracks in missing keys for seamless mixing."
         
-        # Generate HTML for key breakdown table (default to Open Key format since that's what Traktor uses)
-        # Create Open Key conversion map for default display
-        openkey_map = {
-            '1A': '6m', '1B': '6d', '2A': '7m', '2B': '7d', '3A': '8m', '3B': '8d',
-            '4A': '9m', '4B': '9d', '5A': '10m', '5B': '10d', '6A': '11m', '6B': '11d',
-            '7A': '12m', '7B': '12d', '8A': '1m', '8B': '1d', '9A': '2m', '9B': '2d',
-            '10A': '3m', '10B': '3d', '11A': '4m', '11B': '4d', '12A': '5m', '12B': '5d'
-        }
-        
+        # Generate HTML for key breakdown table using Open Key format
         key_breakdown_html = ""
         for key_info in sorted(key_breakdown, key=lambda x: x['count'], reverse=True):
             status_color = "#ff0000" if key_info['status'] == 'Missing' else "#ff6600" if key_info['status'] == 'Low' else "#00cc00"
-            openkey_notation = openkey_map.get(key_info['camelot'], key_info['camelot'])
             key_breakdown_html += f"""
-                <tr style="border-bottom: 1px solid #3d3d3d;" data-original-key="{key_info['standard']}" data-camelot="{key_info['camelot']}">
-                    <td class="key-cell" style="padding: 10px; color: #ffffff;">{openkey_notation}</td>
+                <tr style="border-bottom: 1px solid #3d3d3d;" data-original-key="{key_info['standard']}" data-open-key="{key_info['open_key']}">
+                    <td class="key-cell" style="padding: 10px; color: #ffffff;">{key_info['open_key']}</td>
                     <td class="standard-key-cell" style="padding: 10px; color: #ffffff;">{key_info['standard']}</td>
                     <td style="padding: 10px; text-align: right; color: #ffffff;">{key_info['count']}</td>
                     <td style="padding: 10px; text-align: right; color: #ffffff;">{key_info['percentage']}%</td>
@@ -911,7 +897,7 @@ class TraktorLibraryAnalyzer:
         for missing in missing_keys:
             missing_keys_html += f"""
                 <span style="background: #ff0000; color: white; padding: 6px 12px; border-radius: 15px; font-weight: bold;">
-                    {missing['camelot']} ({missing['standard']})
+                    {missing['open_key']} ({missing['standard']})
                 </span>
             """
         
