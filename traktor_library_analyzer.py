@@ -90,9 +90,26 @@ class TraktorLibraryAnalyzer:
             track['samplerate'] = int(info.get('SAMPLERATE', 0))
             track['channels'] = int(info.get('CHANNELS', 0))
             
-            # Key parsing - Traktor uses text keys like "8d", "6d", "7m"
+            # Key parsing - Traktor uses multiple key storage methods
             key_text = info.get('KEY', '')
-            track['key'] = self.parse_traktor_key(key_text)
+            if key_text:
+                # Method 1: Text format in INFO element (e.g., "8d", "6m")
+                track['key'] = self.parse_traktor_key(key_text)
+            else:
+                # Method 2: Check for MUSICAL_KEY element
+                musical_key = entry.find('MUSICAL_KEY')
+                if musical_key is not None:
+                    key_value = musical_key.get('VALUE', '')
+                    if key_value:
+                        try:
+                            track['key'] = self.get_key_name(int(key_value))
+                        except (ValueError, TypeError):
+                            track['key'] = 'Unknown Key'
+                    else:
+                        track['key'] = 'Unknown Key'
+                else:
+                    # Method 3: Fallback to ENTRY KEY attribute (will be handled in else block below)
+                    track['key'] = 'Unknown Key'
             
             # Import date is also in INFO element
             track['import_date'] = info.get('IMPORT_DATE', '')
@@ -106,8 +123,21 @@ class TraktorLibraryAnalyzer:
             track['bitrate'] = 0
             track['samplerate'] = 0
             track['channels'] = 0
-            # Fallback to old method for key if no INFO element
-            track['key'] = self.get_key_name(int(entry.get('KEY', 25)))
+            # Fallback methods for key if no INFO element
+            # First try MUSICAL_KEY element
+            musical_key = entry.find('MUSICAL_KEY')
+            if musical_key is not None:
+                key_value = musical_key.get('VALUE', '')
+                if key_value:
+                    try:
+                        track['key'] = self.get_key_name(int(key_value))
+                    except (ValueError, TypeError):
+                        track['key'] = self.get_key_name(int(entry.get('KEY', 25)))
+                else:
+                    track['key'] = self.get_key_name(int(entry.get('KEY', 25)))
+            else:
+                # Final fallback to ENTRY KEY attribute
+                track['key'] = self.get_key_name(int(entry.get('KEY', 25)))
         
         # Cue points (include all cues, including AutoGrid for alignment analysis)
         track['cues'] = []
@@ -246,10 +276,22 @@ class TraktorLibraryAnalyzer:
     def get_open_key(self, key_text):
         """Convert musical key to Open Key notation.""" 
         open_key_map = {
+            # Standard short formats
             'C': '1d', 'Cm': '1m', 'C#': '8d', 'C#m': '8m', 'D': '3d', 'Dm': '3m',
             'D#': '10d', 'D#m': '10m', 'E': '5d', 'Em': '5m', 'F': '12d', 'Fm': '12m',
             'F#': '7d', 'F#m': '7m', 'G': '2d', 'Gm': '2m', 'G#': '9d', 'G#m': '9m',
-            'A': '4d', 'Am': '4m', 'A#': '11d', 'A#m': '11m', 'B': '6d', 'Bm': '6m'
+            'A': '4d', 'Am': '4m', 'A#': '11d', 'A#m': '11m', 'B': '6d', 'Bm': '6m',
+            
+            # Extended formats with "maj" suffix
+            'Cmaj': '1d', 'Dbmaj': '8d', 'Dmaj': '3d', 'Ebmaj': '10d', 'Emaj': '5d', 'Fmaj': '12d',
+            'Gbmaj': '7d', 'Gmaj': '2d', 'Abmaj': '9d', 'Amaj': '4d', 'Bbmaj': '11d', 'Bmaj': '6d',
+            
+            # Extended formats with "min" suffix  
+            'Cmin': '1m', 'Dbmin': '8m', 'Dmin': '3m', 'Ebmin': '10m', 'Emin': '5m', 'Fmin': '12m',
+            'Gbmin': '7m', 'Gmin': '2m', 'Abmin': '9m', 'Amin': '4m', 'Bbmin': '11m', 'Bmin': '6m',
+            
+            # Additional enharmonic equivalents (flats without maj/min)
+            'Db': '8d', 'Eb': '10d', 'Gb': '7d', 'Ab': '9d', 'Bb': '11d'
         }
         return open_key_map.get(key_text, key_text)
     
@@ -346,12 +388,16 @@ class TraktorLibraryAnalyzer:
             if regular_cues <= 2:
                 issues.append("Few cue points")
             
+            # Convert key to Open Key format for track browser display
+            standard_key = track.get('key', 'Unknown Key')
+            open_key = self.get_open_key(standard_key) if standard_key != 'Unknown Key' else 'Unknown Key'
+            
             tracks_for_js.append({
                 'title': track.get('title', 'Unknown'),
                 'artist': track.get('artist', 'Unknown'),
                 'genre': track.get('genre', 'Unknown'),
                 'bpm': track.get('bpm', 0),
-                'key': track.get('key', 'Unknown Key'),
+                'key': open_key,
                 'duration': track.get('playtime', 0),
                 'bitrate': track.get('bitrate', 0),
                 'cues': regular_cues,  # Only count regular cues
@@ -400,6 +446,7 @@ class TraktorLibraryAnalyzer:
             'duration_data': json.dumps(duration_chart_data),
             'timeline_data': json.dumps(timeline_chart_data),
             'key_analysis': key_analysis,
+            'key_options': self._generate_key_options(),
             'missing_genre_count': missing_genre_count,
             'low_quality_count': low_quality_count,
             'well_cued_count': well_cued_count,
@@ -428,12 +475,54 @@ class TraktorLibraryAnalyzer:
         return '\n'.join(options)
     
     def _generate_key_options(self):
-        """Generate HTML options for key filter."""
-        keys = sorted(set(track.get('key', '') for track in self.tracks if track.get('key', '')))
+        """Generate HTML options for key filter in Open Key format only."""
+        # Convert standard keys to Open Key format for the filter
+        standard_keys = set(track.get('key', '') for track in self.tracks if track.get('key', '') and track.get('key', '') != 'Unknown Key')
+        open_keys = set()
+        
+        for standard_key in standard_keys:
+            open_key = self.get_open_key(standard_key)
+            # Only include keys that successfully converted to Open Key format
+            if open_key != standard_key and self._is_open_key_format(open_key):
+                open_keys.add(open_key)
+            elif self._is_open_key_format(standard_key):
+                # Key was already in Open Key format
+                open_keys.add(standard_key)
+            # Skip keys that don't convert to proper Open Key format
+        
+        # Sort keys in a logical order (numbers first, then d/m)
+        def key_sort_key(key):
+            try:
+                # Extract number and suffix for proper sorting
+                if key[-1] in ['d', 'm']:
+                    num = int(key[:-1])
+                    suffix = key[-1]
+                    return (num, suffix)  # Sort by number, then d before m
+                else:
+                    return (999, key)  # Put invalid keys last
+            except (ValueError, IndexError):
+                return (999, key)  # Put invalid keys last
+        
+        sorted_keys = sorted(open_keys, key=key_sort_key)
         options = []
-        for key in keys:
+        for key in sorted_keys:
             options.append(f'<option value="{key}">{key}</option>')
         return '\n'.join(options)
+    
+    def _is_open_key_format(self, key):
+        """Check if a key is in Open Key format (e.g., '1d', '12m')."""
+        if not key or len(key) < 2:
+            return False
+        
+        try:
+            # Check if it ends with 'd' or 'm' and has a number prefix
+            if key[-1] in ['d', 'm']:
+                number_part = key[:-1]
+                num = int(number_part)
+                return 1 <= num <= 12
+            return False
+        except (ValueError, IndexError):
+            return False
     
     def _generate_tracks_json(self):
         """Generate JSON representation of tracks for JavaScript."""
@@ -617,11 +706,31 @@ class TraktorLibraryAnalyzer:
                 try:
                     # Parse date format like "2025/8/16" or similar
                     parts = import_date.replace('-', '/').split('/')
-                    if len(parts) >= 2:
+                    if len(parts) >= 3:
                         year = int(parts[0])
                         month = int(parts[1])
-                        month_key = f"{year}-{month:02d}"
-                        import_dates[month_key] = import_dates.get(month_key, 0) + 1
+                        day = int(parts[2])
+                        
+                        # Create datetime object to get week number
+                        date_obj = datetime(year, month, day)
+                        # Get ISO week number (1-53)
+                        year_week = date_obj.isocalendar()
+                        iso_year = year_week[0]  # ISO year might differ from calendar year
+                        week_num = year_week[1]  # Week number (1-53)
+                        
+                        week_key = f"{iso_year}-W{week_num:02d}"
+                        import_dates[week_key] = import_dates.get(week_key, 0) + 1
+                    elif len(parts) >= 2:
+                        # Fallback to first day of month if only year/month provided
+                        year = int(parts[0])
+                        month = int(parts[1])
+                        date_obj = datetime(year, month, 1)
+                        year_week = date_obj.isocalendar()
+                        iso_year = year_week[0]
+                        week_num = year_week[1]
+                        
+                        week_key = f"{iso_year}-W{week_num:02d}"
+                        import_dates[week_key] = import_dates.get(week_key, 0) + 1
                 except (ValueError, IndexError):
                     continue
         
