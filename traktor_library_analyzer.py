@@ -90,26 +90,25 @@ class TraktorLibraryAnalyzer:
             track['samplerate'] = int(info.get('SAMPLERATE', 0))
             track['channels'] = int(info.get('CHANNELS', 0))
             
-            # Key parsing - Traktor uses multiple key storage methods
-            key_text = info.get('KEY', '')
-            if key_text:
-                # Method 1: Text format in INFO element (e.g., "8d", "6m")
-                track['key'] = self.parse_traktor_key(key_text)
-            else:
-                # Method 2: Check for MUSICAL_KEY element
-                musical_key = entry.find('MUSICAL_KEY')
-                if musical_key is not None:
-                    key_value = musical_key.get('VALUE', '')
-                    if key_value:
-                        try:
-                            track['key'] = self.get_key_name(int(key_value))
-                        except (ValueError, TypeError):
+            # Key parsing - use MUSICAL_KEY element exclusively (Traktor's authoritative key detection)
+            musical_key = entry.find('MUSICAL_KEY')
+            if musical_key is not None:
+                key_value = musical_key.get('VALUE', '')
+                if key_value:
+                    try:
+                        key_int = int(key_value)
+                        if key_int >= 0 and key_int <= 23:
+                            track['key'] = self.get_musical_key_name(key_int)
+                        else:
+                            # Invalid key value from Traktor
                             track['key'] = 'Unknown Key'
-                    else:
+                    except (ValueError, TypeError):
                         track['key'] = 'Unknown Key'
                 else:
-                    # Method 3: Fallback to ENTRY KEY attribute (will be handled in else block below)
                     track['key'] = 'Unknown Key'
+            else:
+                # No MUSICAL_KEY element - will be handled in fallback section below
+                track['key'] = 'Unknown Key'
             
             # Import date is also in INFO element
             track['import_date'] = info.get('IMPORT_DATE', '')
@@ -123,20 +122,24 @@ class TraktorLibraryAnalyzer:
             track['bitrate'] = 0
             track['samplerate'] = 0
             track['channels'] = 0
-            # Fallback methods for key if no INFO element
-            # First try MUSICAL_KEY element
+            # Fallback methods for key if no INFO element - use MUSICAL_KEY exclusively
             musical_key = entry.find('MUSICAL_KEY')
             if musical_key is not None:
                 key_value = musical_key.get('VALUE', '')
                 if key_value:
                     try:
-                        track['key'] = self.get_key_name(int(key_value))
+                        key_int = int(key_value)
+                        if key_int >= 0 and key_int <= 23:
+                            track['key'] = self.get_musical_key_name(key_int)
+                        else:
+                            # Invalid key value from Traktor
+                            track['key'] = 'Unknown Key'
                     except (ValueError, TypeError):
-                        track['key'] = self.get_key_name(int(entry.get('KEY', 25)))
+                        track['key'] = 'Unknown Key'
                 else:
-                    track['key'] = self.get_key_name(int(entry.get('KEY', 25)))
+                    track['key'] = 'Unknown Key'
             else:
-                # Final fallback to ENTRY KEY attribute
+                # Final fallback to ENTRY KEY attribute only if no MUSICAL_KEY element at all
                 track['key'] = self.get_key_name(int(entry.get('KEY', 25)))
         
         # Cue points (include all cues, including AutoGrid for alignment analysis)
@@ -333,12 +336,23 @@ class TraktorLibraryAnalyzer:
         return key_text or 'Unknown Key'
     
     def get_key_name(self, key_value):
-        """Convert Traktor key value to musical key name."""
+        """Convert Traktor key value to musical key name (1-based indexing for legacy support)."""
         key_names = {
             1: "C", 2: "C#", 3: "D", 4: "D#", 5: "E", 6: "F", 
             7: "F#", 8: "G", 9: "G#", 10: "A", 11: "A#", 12: "B",
             13: "Cm", 14: "C#m", 15: "Dm", 16: "D#m", 17: "Em", 18: "Fm",
             19: "F#m", 20: "Gm", 21: "G#m", 22: "Am", 23: "A#m", 24: "Bm"
+        }
+        return key_names.get(key_value, f"Key {key_value}")
+    
+    def get_musical_key_name(self, key_value):
+        """Convert MUSICAL_KEY value to musical key name (0-based indexing)."""
+        # MUSICAL_KEY uses 0-based indexing: 0=C, 1=C#, etc.
+        key_names = {
+            0: "C", 1: "C#", 2: "D", 3: "D#", 4: "E", 5: "F", 
+            6: "F#", 7: "G", 8: "G#", 9: "A", 10: "A#", 11: "B",
+            12: "Cm", 13: "C#m", 14: "Dm", 15: "D#m", 16: "Em", 17: "Fm",
+            18: "F#m", 19: "Gm", 20: "G#m", 21: "Am", 22: "A#m", 23: "Bm"
         }
         return key_names.get(key_value, f"Key {key_value}")
     

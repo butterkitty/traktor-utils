@@ -746,6 +746,14 @@
         document.addEventListener('DOMContentLoaded', function() {{
             console.log('DOM loaded, initializing...');
             console.log('Total tracks available:', allTracks.length);
+            
+            // Reset all filter dropdowns to default values
+            document.getElementById('genreFilter').value = '';
+            document.getElementById('keyFilter').value = '';
+            document.getElementById('bpmFilter').value = '';
+            document.getElementById('qualityFilter').value = '';
+            document.getElementById('globalSearch').value = '';
+            
             initializeCharts();
             
             // Initialize filtered tracks
