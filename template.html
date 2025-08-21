@@ -545,19 +545,7 @@
                         <label>Key</label>
                         <select id="keyFilter" onchange="applyFilters()">
                             <option value="">All Keys</option>
-                            <option value="F">F</option>
-<option value="Dm">Dm</option>
-<option value="Gm">Gm</option>
-<option value="Cm">Cm</option>
-<option value="A">A</option>
-<option value="C">C</option>
-<option value="Fm">Fm</option>
-<option value="Am">Am</option>
-<option value="G#">G#</option>
-<option value="G#m">G#m</option>
-<option value="E">E</option>
-<option value="F#">F#</option>
-<option value="Unknown Key">Unknown Key</option>
+                            {key_options}
                         </select>
                     </div>
                     <div class="filter-group">
@@ -758,6 +746,18 @@
         document.addEventListener('DOMContentLoaded', function() {{
             console.log('DOM loaded, initializing...');
             console.log('Total tracks available:', allTracks.length);
+            
+            // Reset all filter dropdowns to default values
+            document.getElementById('genreFilter').value = '';
+            document.getElementById('keyFilter').value = '';
+            document.getElementById('bpmFilter').value = '';
+            document.getElementById('qualityFilter').value = '';
+            document.getElementById('globalSearch').value = '';
+            
+            // Ensure key format dropdowns default to Open Key
+            document.getElementById('keyFormatSelect').value = 'openkey';
+            document.getElementById('keyAnalysisFormatSelect').value = 'openkey';
+            
             initializeCharts();
             
             // Initialize filtered tracks
@@ -1234,8 +1234,12 @@
                     // Minor keys (min suffix)
                     'Cmin': '5A', 'Dbmin': '12A', 'Dmin': '7A', 'Ebmin': '2A', 'Emin': '9A', 'Fmin': '4A',
                     'Gbmin': '11A', 'Gmin': '6A', 'Abmin': '1A', 'Amin': '8A', 'Bbmin': '3A', 'Bmin': '10A',
-                    // Sharp notations for minor
-                    'C#min': '12A', 'D#min': '2A', 'F#min': '11A', 'G#min': '1A', 'A#min': '3A'
+                    // Minor keys (m suffix) - ADDED for actual data format
+                    'Cm': '5A', 'Dbm': '12A', 'Dm': '7A', 'Ebm': '2A', 'Em': '9A', 'Fm': '4A',
+                    'Gbm': '11A', 'Gm': '6A', 'Abm': '1A', 'Am': '8A', 'Bbm': '3A', 'Bm': '10A',
+                    // Sharp notations for minor (min and m suffixes)
+                    'C#min': '12A', 'D#min': '2A', 'F#min': '11A', 'G#min': '1A', 'A#min': '3A',
+                    'C#m': '12A', 'D#m': '2A', 'F#m': '11A', 'G#m': '1A', 'A#m': '3A'
                 }},
                 'openkey': {{
                     // Major keys with "maj" suffix (based on chart: Camelot->Open Key)
@@ -1248,10 +1252,14 @@
                     // Alternative sharp notations for major with "maj"
                     'C#maj': '8d', 'D#maj': '10d', 'F#maj': '7d', 'G#maj': '9d', 'A#maj': '11d',
                     // Minor keys (min suffix) - CORRECTED based on chart
-                    'Amin': '1m', 'Emin': '2m', 'Bmin': '3m', 'F#min': '4m', 'C#min': '5m', 'G#min': '6m',
-                    'D#min': '7m', 'A#min': '8m', 'Fmin': '9m', 'Cmin': '10m', 'Gmin': '11m', 'Dmin': '12m',
-                    // Flat notation for minor keys
-                    'Gbmin': '4m', 'Dbmin': '5m', 'Abmin': '6m', 'Ebmin': '7m', 'Bbmin': '8m'
+                    'Amin': '4m', 'Emin': '5m', 'Bmin': '6m', 'F#min': '7m', 'C#min': '8m', 'G#min': '9m',
+                    'D#min': '10m', 'A#min': '11m', 'Fmin': '12m', 'Cmin': '1m', 'Gmin': '2m', 'Dmin': '3m',
+                    // Minor keys (m suffix) - ADDED for actual data format
+                    'Am': '4m', 'Em': '5m', 'Bm': '6m', 'F#m': '7m', 'C#m': '8m', 'G#m': '9m',
+                    'D#m': '10m', 'A#m': '11m', 'Fm': '12m', 'Cm': '1m', 'Gm': '2m', 'Dm': '3m',
+                    // Flat notation for minor keys (both suffixes)
+                    'Gbmin': '7m', 'Dbmin': '8m', 'Abmin': '9m', 'Ebmin': '10m', 'Bbmin': '11m',
+                    'Gbm': '7m', 'Dbm': '8m', 'Abm': '9m', 'Ebm': '10m', 'Bbm': '11m'
                 }}
             }};
             
@@ -1287,11 +1295,11 @@
             const rows = tableBody.querySelectorAll('tr');
             rows.forEach(row => {{
                 const originalKey = row.getAttribute('data-original-key');
-                const keyCells = row.querySelectorAll('.key-cell');
+                const keyCell = row.querySelector('.key-cell');
                 
-                if (originalKey && keyCells.length > 0) {{
+                if (originalKey && keyCell) {{
                     const convertedKey = convertKeyFormat([originalKey], format)[0];
-                    keyCells[0].textContent = convertedKey;
+                    keyCell.textContent = convertedKey;  // Replace content, don't append
                 }}
             }});
             
@@ -1351,6 +1359,40 @@
                 let aVal = a[column];
                 let bVal = b[column];
                 
+                // Special handling for key column to sort Open Key format numerically
+                if (column === 'key') {{
+                    // Parse Open Key format (e.g., "1d", "12m") into sortable values
+                    const parseKey = (key) => {{
+                        if (!key || key === 'Unknown Key') return {{num: 999, mode: 'z'}}; // Put unknown keys last
+                        
+                        const match = key.match(/^(\d+)([dm])$/);
+                        if (match) {{
+                            return {{
+                                num: parseInt(match[1], 10),
+                                mode: match[2] // 'd' comes before 'm'
+                            }};
+                        }}
+                        return {{num: 998, mode: 'z'}}; // Put malformed keys near end
+                    }};
+                    
+                    const aParsed = parseKey(aVal);
+                    const bParsed = parseKey(bVal);
+                    
+                    // Sort by number first, then by mode (d before m)
+                    if (aParsed.num !== bParsed.num) {{
+                        const result = aParsed.num - bParsed.num;
+                        return isAscending ? result : -result;
+                    }}
+                    
+                    if (aParsed.mode !== bParsed.mode) {{
+                        const result = aParsed.mode.localeCompare(bParsed.mode);
+                        return isAscending ? result : -result;
+                    }}
+                    
+                    return 0;
+                }}
+                
+                // Default sorting for other columns
                 if (typeof aVal === 'string') {{
                     aVal = aVal.toLowerCase();
                     bVal = bVal.toLowerCase();
